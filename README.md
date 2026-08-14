@@ -14,10 +14,6 @@ dataset to confirm the inference setup is faithful.
 
 ## Environment
 
-This repo is developed in a locked-down environment where the public internet
-(HuggingFace Hub, PyPI, GitHub) is **not reachable**; an internal Artifactory
-PyPI mirror is used and model weights are **staged manually**.
-
 - Runtime: the uv venv is seeded from the CUDA-enabled `py311` conda env with
   `--system-site-packages` so the working `torch 2.7+cu126` / CUDA stack is
   inherited rather than reinstalled.
