@@ -1,0 +1,17 @@
+device: auto
+warmup: 2
+repeats: 3
+variance_threshold: 0.15
+seed: 0
+output_dir: results
+
+grid:
+  context_lengths: [256, 512]
+  batch_sizes: [1, 4]
+  horizons: [32]
+
+models:
+  - key: chronos
+    name: Chronos-2
+    path: models/chronos2
+    dtype: float32

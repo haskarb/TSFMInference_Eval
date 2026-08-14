@@ -1,0 +1,41 @@
+# Default benchmark configuration.
+#
+# Paths under `models/` are staged manually (HuggingFace Hub is blocked in this
+# environment). See README.md for exact repo ids / files to fetch and where to
+# drop them. Any model whose weights are missing is skipped at runtime with a
+# clear log message rather than aborting the sweep.
+
+device: auto        # "auto" -> cuda if available else cpu
+warmup: 3           # untimed iterations per config
+repeats: 20         # timed iterations per config (variance target < 10%)
+variance_threshold: 0.10
+seed: 0
+output_dir: results
+
+grid:
+  # Context lengths from the proposal's memory-profile plan.
+  context_lengths: [512, 2048, 8192]
+  # Throughput sweep from the proposal (batch size 1 / 8 / 32).
+  batch_sizes: [1, 8, 32]
+  horizons: [64]
+
+models:
+  - key: chronos
+    name: Chronos-Bolt-Small
+    path: models/chronos-bolt-small
+    dtype: bfloat16
+
+  - key: chronos
+    name: Chronos-Bolt-Base
+    path: models/chronos-bolt-base
+    dtype: bfloat16
+
+  - key: timesfm
+    name: TimesFM
+    path: models/timesfm
+    dtype: bfloat16
+
+  - key: lag_llama
+    name: Lag-Llama
+    path: models/lag-llama/lag-llama.ckpt
+    dtype: float32

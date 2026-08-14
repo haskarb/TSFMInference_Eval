@@ -1,0 +1,23 @@
+# TimesFM + Sundial benchmark (faster iteration, larger contexts)
+device: auto
+warmup: 3
+repeats: 3
+variance_threshold: 0.10
+seed: 0
+output_dir: results
+
+grid:
+  context_lengths: [512, 2048]  # Skip 8192 to avoid timeouts
+  batch_sizes: [1, 8, 32, 64]   # Skip 128, 256 to speed up
+  horizons: [64]
+
+models:
+  - key: timesfm
+    name: TimesFM
+    path: models/timesfm/
+    dtype: bfloat16
+
+  - key: sundial
+    name: Sundial
+    path: models/sundial/
+    dtype: float32

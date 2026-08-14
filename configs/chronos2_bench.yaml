@@ -1,0 +1,31 @@
+# Chronos-2 benchmarking configuration
+# Smaller context range for faster iteration: 128 / 256 / 512
+# Covers latency-sensitive (batch=1) to throughput-optimized (batch=32)
+
+device: auto
+warmup: 3
+repeats: 3
+variance_threshold: 0.10
+seed: 0
+output_dir: results
+
+grid:
+  context_lengths: [512, 2048, 8192]
+  batch_sizes: [1, 8, 32, 64, 128, 256]
+  horizons: [64]
+
+models:
+  - key: chronos
+    name: Chronos-2
+    path: models/chronos2/
+    dtype: bfloat16
+
+  - key: timesfm
+    name: TimesFM
+    path: models/timesfm/
+    dtype: bfloat16
+
+  - key: sundial
+    name: Sundial
+    path: models/sundial/
+    dtype: float32
