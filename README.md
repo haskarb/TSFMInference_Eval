@@ -6,7 +6,7 @@ models (TSFMs) under matched conditions. Accuracy leaderboards dominate the TSFM
 literature; this project isolates and quantifies the inference-cost drivers those
 papers omit.
 
-**Models:** Chronos / Chronos-Bolt, TimesFM, Lag-Llama.
+**Models:** Chronos, TimesFM, Sundial.
 **Cost metrics use synthetic input** (only tensor shape drives latency/throughput/
 memory), which removes any dataset dependency and cleanly isolates cost drivers.
 An **optional accuracy sanity check** (MASE / sMAPE) runs on a small staged real
@@ -60,18 +60,15 @@ loading, which the adapters use automatically.
 
 | Model | Source (HuggingFace repo id) | Stage to |
 |-------|------------------------------|----------|
-| Chronos-Bolt Small | `amazon/chronos-bolt-small` | `models/chronos-bolt-small/` |
-| Chronos-Bolt Base  | `amazon/chronos-bolt-base`  | `models/chronos-bolt-base/`  |
+| Chronos | `amazon/chronos` (or variant) | `models/chronos/` |
 | TimesFM            | `google/timesfm-2.0-500m-pytorch` (or `timesfm-1.0-200m`) | `models/timesfm/` |
-| Lag-Llama (weights)| `time-series-foundation-models/Lag-Llama` → `lag-llama.ckpt` | `models/lag-llama/lag-llama.ckpt` |
-| Lag-Llama (source) | `github.com/time-series-foundation-models/lag-llama` | `third_party/lag_llama/` (so `third_party/lag_llama/lag_llama/` exists) |
+| Sundial | `philipdarke/sundial` or other source | `models/sundial/` |
 
 For each HuggingFace snapshot, copy the full folder contents (config, tokenizer,
-`*.safetensors`). TimesFM and Lag-Llama need their extra deps:
+`*.safetensors`). TimesFM may need its extra deps:
 
 ```bash
 uv pip install timesfm --no-deps        # then add any missing pure-python deps it imports
-uv pip install -e '.[lag-llama]' --no-deps   # lightning / wandb for the vendored source
 ```
 
 *(Optional, accuracy check only)* stage a small Monash/M4 subset under `data/`.
@@ -83,15 +80,28 @@ uv pip install -e '.[lag-llama]' --no-deps   # lightning / wandb for the vendore
 tsfm-bench --config configs/default.yaml --output-name t4_run
 
 # a subset of models
-tsfm-bench --config configs/default.yaml --only Chronos-Bolt-Small TimesFM
+tsfm-bench --config configs/all_models_bench.yaml --only Chronos TimesFM
 
 # validate the whole pipeline with the weightless dummy model (no weights needed)
 python -m tsfm_bench.cli --config configs/smoke.yaml --output-name smoke
 ```
 
-Results are written as a tidy Parquet table to `results/`. Open
-`notebooks/demo.ipynb` to render the comparative latency / throughput / memory /
-scaling charts.
+Results are written as a tidy Parquet table to `results/`. 
+
+### Analysis
+
+After benchmarking, analyze the results with:
+
+```bash
+# Comprehensive analysis: latency, throughput, memory, quality metrics
+python analyze_benchmark.py
+
+# Or load and visualize in notebook
+# Open notebooks/demo.ipynb to render comparative latency / throughput / memory / scaling charts
+```
+
+The analysis script computes summary statistics by model, performance across context lengths
+and batch sizes, memory scaling, and quality metrics (variance stability, warm-up anomalies).
 
 ## Results schema
 
@@ -136,14 +146,20 @@ pytest
 
 ```
 src/tsfm_bench/
-  config.py           # RunConfig / BenchGrid / ModelSpec + YAML loading
-  registry.py         # model key -> adapter factory (lazy imports)
-  adapters/           # base ABC + dummy / chronos / timesfm / lag_llama
-  data/synthetic.py   # deterministic synthetic context batches
-  bench/              # timing (CUDA events), memory, OOM-safe grid runner
-  metrics/accuracy.py # MASE / sMAPE
-  cli.py              # `tsfm-bench` entry point
-configs/              # default.yaml, smoke.yaml
-notebooks/demo.ipynb  # charts from results Parquet
-tests/                # metrics, timing, synthetic, registry, config
+  config.py                   # RunConfig / BenchGrid / ModelSpec + YAML loading
+  registry.py                 # model key -> adapter factory (lazy imports)
+  adapters/                   # base ABC + model adapters
+    base.py                   # ForecastAdapter abstract base
+    dummy.py                  # Weightless dummy model (testing)
+    chronos.py                # Chronos adapter
+    timesfm.py                # TimesFM adapter
+    sundial_sktime.py         # Sundial adapter (via sktime wrapper)
+  data/synthetic.py           # deterministic synthetic context batches
+  bench/                      # timing (CUDA events), memory, OOM-safe grid runner
+  metrics/accuracy.py         # MASE / sMAPE
+  cli.py                      # `tsfm-bench` entry point
+configs/                      # YAML configs: default.yaml, all_models_bench.yaml, etc.
+notebooks/demo.ipynb          # charts from results Parquet
+analyze_benchmark.py          # analysis script: latency, throughput, memory, quality
+tests/                        # metrics, timing, synthetic, registry, config
 ```
